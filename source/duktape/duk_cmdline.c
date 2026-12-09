@@ -1356,7 +1356,7 @@ int main(int argc, char *argv[], char **envp) {
     size_t bufoff;
     if(load_template_file(argv[2], &buf, &bufoff, 1))
     {
-      fprintf(stdout, "%s", buf);
+      fwrite(buf, 1, bufoff, stdout);
     }
     else
     {

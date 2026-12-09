@@ -441,6 +441,7 @@ static int post_files_clean_directory(MPFDPart* part)
   CosaPhpExtLog("removing previous post uploads: " 
          "rm  -f " POST_DATA_DIR "/" POST_FILE_PREFIX "*" "\n");
   system("rm  -f " POST_DATA_DIR "/" POST_FILE_PREFIX "*");
+  return 0;
 }
 #endif
 
