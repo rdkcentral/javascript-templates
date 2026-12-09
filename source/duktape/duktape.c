@@ -13912,6 +13912,7 @@ static duk_uint8_t *duk__load_func(duk_hthread *thr, duk_uint8_t *p, duk_uint8_t
 			duk_double_t val;
 			DUK__ASSERT_LEFT(8);
 			val = DUK_RAW_READ_DOUBLE_BE(p);
+			memset(&tv_tmp, 0, sizeof(tv_tmp));
 			DUK_TVAL_SET_NUMBER_CHKFAST_SLOW(&tv_tmp, val);
 			duk_push_tval(thr, &tv_tmp);
 			break;
@@ -18635,6 +18636,7 @@ DUK_EXTERNAL void duk_swap(duk_hthread *thr, duk_idx_t idx1, duk_idx_t idx2) {
 	DUK_ASSERT(tv2 != NULL);
 
 	/* If tv1==tv2 this is a NOP, no check is needed */
+	memset(&tv_tmp, 0, sizeof(tv_tmp));
 	DUK_TVAL_SET_TVAL(&tv_tmp, tv1);
 	DUK_TVAL_SET_TVAL(tv1, tv2);
 	DUK_TVAL_SET_TVAL(tv2, &tv_tmp);
@@ -18738,6 +18740,7 @@ DUK_EXTERNAL void duk_insert(duk_hthread *thr, duk_idx_t to_idx) {
 	/* No net refcount changes.  No need to special case nbytes == 0
 	 * (p == q).
 	 */
+	memset(&tv_tmp, 0, sizeof(tv_tmp));
 	DUK_TVAL_SET_TVAL(&tv_tmp, q);
 	duk_memmove((void *) (p + 1), (const void *) p, (size_t) nbytes);
 	DUK_TVAL_SET_TVAL(p, &tv_tmp);
@@ -18781,6 +18784,7 @@ DUK_EXTERNAL void duk_replace(duk_hthread *thr, duk_idx_t to_idx) {
 	/* For tv1 == tv2, both pointing to stack top, the end result
 	 * is same as duk_pop(thr).
 	 */
+	memset(&tv_tmp, 0, sizeof(tv_tmp));
 	DUK_TVAL_SET_TVAL(&tv_tmp, tv2);
 	DUK_TVAL_SET_TVAL(tv2, tv1);
 	DUK_TVAL_SET_UNDEFINED(tv1);
@@ -18828,6 +18832,7 @@ DUK_EXTERNAL void duk_remove(duk_hthread *thr, duk_idx_t idx) {
 
 #if defined(DUK_USE_REFERENCE_COUNTING)
 	/* use a temp: decref only when valstack reachable values are correct */
+	memset(&tv_tmp, 0, sizeof(tv_tmp));
 	DUK_TVAL_SET_TVAL(&tv_tmp, p);
 #endif
 
@@ -20794,6 +20799,7 @@ DUK_INTERNAL void duk_push_class_string_tval(duk_hthread *thr, duk_tval *tv, duk
 	DUK_ASSERT(tv != NULL);
 
 	/* Stabilize 'tv', duk_push_literal() may trigger side effects. */
+	memset(&tv_tmp, 0, sizeof(tv_tmp));
 	DUK_TVAL_SET_TVAL(&tv_tmp, tv);
 	tv = &tv_tmp;
 
@@ -20896,6 +20902,7 @@ DUK_INTERNAL duk_int_t duk_to_int_clamped_raw(duk_hthread *thr, duk_idx_t idx, d
 	/* Relookup in case duk_js_tointeger() ends up e.g. coercing an object. */
 	tv = duk_get_tval(thr, idx);
 	DUK_ASSERT(tv != NULL);  /* not popped by side effect */
+	memset(&tv_tmp, 0, sizeof(tv_tmp));
 	DUK_TVAL_SET_TVAL(&tv_tmp, tv);
 #if defined(DUK_USE_FASTINT)
 #if (DUK_INT_MAX <= 0x7fffffffL)
@@ -23408,6 +23415,7 @@ DUK_INTERNAL void duk_push_hstring(duk_hthread *thr, duk_hstring *h) {
 	DUK_ASSERT_API_ENTRY(thr);
 	DUK_ASSERT(h != NULL);
 
+	memset(&tv, 0, sizeof(tv));
 	DUK_TVAL_SET_STRING(&tv, h);
 	duk_push_tval(thr, &tv);
 }
@@ -23429,6 +23437,7 @@ DUK_INTERNAL void duk_push_hobject(duk_hthread *thr, duk_hobject *h) {
 	DUK_ASSERT_API_ENTRY(thr);
 	DUK_ASSERT(h != NULL);
 
+	memset(&tv, 0, sizeof(tv));
 	DUK_TVAL_SET_OBJECT(&tv, h);
 	duk_push_tval(thr, &tv);
 }
@@ -23439,6 +23448,7 @@ DUK_INTERNAL void duk_push_hbuffer(duk_hthread *thr, duk_hbuffer *h) {
 	DUK_ASSERT_API_ENTRY(thr);
 	DUK_ASSERT(h != NULL);
 
+	memset(&tv, 0, sizeof(tv));
 	DUK_TVAL_SET_BUFFER(&tv, h);
 	duk_push_tval(thr, &tv);
 }
@@ -41320,6 +41330,7 @@ DUK_LOCAL duk_hstring *duk__auto_unbox_symbol(duk_hthread *thr, duk_tval *tv_arg
 		h_obj = DUK_TVAL_GET_OBJECT(tv);
 		DUK_ASSERT(h_obj != NULL);
 		if (DUK_HOBJECT_GET_CLASS_NUMBER(h_obj) == DUK_HOBJECT_CLASS_SYMBOL) {
+			memset(&tv_val, 0, sizeof(tv_val));
 			if (!duk_hobject_get_internal_value(thr->heap, h_obj, &tv_val)) {
 				return NULL;
 			}
@@ -46661,6 +46672,7 @@ DUK_INTERNAL void duk_err_create_and_throw(duk_hthread *thr, duk_errcode_t code)
 
 		thr->heap->creating_error = 0;
 
+		memset(&tv_val, 0, sizeof(tv_val));
 		h_err = thr->builtins[DUK_BIDX_DOUBLE_ERROR];
 		if (h_err != NULL) {
 			DUK_D(DUK_DPRINT("double fault detected -> use built-in fixed 'double error' instance"));
@@ -56613,6 +56625,8 @@ DUK_INTERNAL duk_bool_t duk_hobject_getprop(duk_hthread *thr, duk_tval *tv_obj, 
 	 *  be a better solution overall).
 	 */
 
+	memset(&tv_obj_copy, 0, sizeof(tv_obj_copy));
+	memset(&tv_key_copy, 0, sizeof(tv_key_copy));
 	DUK_TVAL_SET_TVAL(&tv_obj_copy, tv_obj);
 	DUK_TVAL_SET_TVAL(&tv_key_copy, tv_key);
 	tv_obj = &tv_obj_copy;
@@ -57090,6 +57104,7 @@ DUK_INTERNAL duk_bool_t duk_hobject_hasprop(duk_hthread *thr, duk_tval *tv_obj, 
 	DUK_ASSERT(tv_key != NULL);
 	DUK_ASSERT_VALSTACK_SPACE(thr, DUK__VALSTACK_SPACE);
 
+	memset(&tv_key_copy, 0, sizeof(tv_key_copy));
 	DUK_TVAL_SET_TVAL(&tv_key_copy, tv_key);
 	tv_key = &tv_key_copy;
 
@@ -57617,6 +57632,9 @@ DUK_INTERNAL duk_bool_t duk_hobject_putprop(duk_hthread *thr, duk_tval *tv_obj, 
 	 *  (or maybe switch to a stack arguments model entirely).
 	 */
 
+	memset(&tv_obj_copy, 0, sizeof(tv_obj_copy));
+	memset(&tv_key_copy, 0, sizeof(tv_key_copy));
+	memset(&tv_val_copy, 0, sizeof(tv_val_copy));
 	DUK_TVAL_SET_TVAL(&tv_obj_copy, tv_obj);
 	DUK_TVAL_SET_TVAL(&tv_key_copy, tv_key);
 	DUK_TVAL_SET_TVAL(&tv_val_copy, tv_val);
@@ -59591,8 +59609,10 @@ duk_bool_t duk_hobject_define_property_helper(duk_hthread *thr,
 			}
 			if (has_value) {
 				duk_tval *tv_tmp = duk_require_tval(thr, idx_value);
+				memset(&tv, 0, sizeof(tv));
 				DUK_TVAL_SET_TVAL(&tv, tv_tmp);
 			} else {
+				memset(&tv, 0, sizeof(tv));
 				DUK_TVAL_SET_UNDEFINED(&tv);  /* default value */
 			}
 
@@ -61227,6 +61247,7 @@ DUK_INTERNAL void duk_hthread_create_builtin_objects(duk_hthread *thr) {
 				duk_tval tv_lfunc;
 				duk_small_uint_t lf_nargs = (duk_small_uint_t) (c_nargs == DUK_VARARGS ? DUK_LFUNC_NARGS_VARARGS : c_nargs);
 				duk_small_uint_t lf_flags = DUK_LFUNC_FLAGS_PACK(magic, c_length, lf_nargs);
+				memset(&tv_lfunc, 0, sizeof(tv_lfunc));
 				DUK_TVAL_SET_LIGHTFUNC(&tv_lfunc, c_func, lf_flags);
 				duk_push_tval(thr, &tv_lfunc);
 				DUK_D(DUK_DPRINT("built-in function eligible as light function: i=%d, j=%d c_length=%ld, c_nargs=%ld, magic=%ld -> %!iT", (int) i, (int) j, (long) c_length, (long) c_nargs, (long) magic, duk_get_tval(thr, -1)));
@@ -61797,6 +61818,7 @@ DUK_LOCAL void duk__activation_unwind_nofree_norz(duk_hthread *thr) {
 		 */
 
 		if (tv_caller) {
+			memset(&tv_tmp, 0, sizeof(tv_tmp));
 			DUK_TVAL_SET_TVAL(&tv_tmp, tv_caller);
 			if (act->prev_caller) {
 				/* Just transfer the refcount from act->prev_caller to tv_caller,
@@ -74640,6 +74662,7 @@ DUK_LOCAL DUK__NOINLINE_PERF void duk__handle_break_or_continue(duk_hthread *thr
 		    DUK_CAT_HAS_FINALLY_ENABLED(cat)) {
 			duk_tval tv_tmp;
 
+				memset(&tv_tmp, 0, sizeof(tv_tmp));
 			DUK_TVAL_SET_U32(&tv_tmp, (duk_uint32_t) label_id);
 			duk__handle_finally(thr, &tv_tmp, lj_type);
 
@@ -80844,6 +80867,8 @@ duk_bool_t duk__get_identifier_reference(duk_hthread *thr,
 				duk_tval tv_target_tmp;
 
 				DUK_ASSERT(name != NULL);
+				memset(&tv_name, 0, sizeof(tv_name));
+				memset(&tv_target_tmp, 0, sizeof(tv_target_tmp));
 				DUK_TVAL_SET_STRING(&tv_name, name);
 				DUK_TVAL_SET_OBJECT(&tv_target_tmp, target);
 
@@ -81005,6 +81030,8 @@ duk_bool_t duk__getvar_helper(duk_hthread *thr,
 			 * ref.holder is a direct heap pointer.
 			 */
 
+			memset(&tv_tmp_obj, 0, sizeof(tv_tmp_obj));
+			memset(&tv_tmp_key, 0, sizeof(tv_tmp_key));
 			DUK_TVAL_SET_OBJECT(&tv_tmp_obj, ref.holder);
 			DUK_TVAL_SET_STRING(&tv_tmp_key, name);
 			(void) duk_hobject_getprop(thr, &tv_tmp_obj, &tv_tmp_key);  /* [value] */
@@ -81129,6 +81156,8 @@ void duk__putvar_helper(duk_hthread *thr,
 		} else {
 			DUK_ASSERT(ref.holder != NULL);
 
+			memset(&tv_tmp_obj, 0, sizeof(tv_tmp_obj));
+			memset(&tv_tmp_key, 0, sizeof(tv_tmp_key));
 			DUK_TVAL_SET_OBJECT(&tv_tmp_obj, ref.holder);
 			DUK_TVAL_SET_STRING(&tv_tmp_key, name);
 			(void) duk_hobject_putprop(thr, &tv_tmp_obj, &tv_tmp_key, val, strict);
@@ -81154,6 +81183,8 @@ void duk__putvar_helper(duk_hthread *thr,
 
 	DUK_DDD(DUK_DDDPRINT("identifier binding not found, not strict => set to global"));
 
+	memset(&tv_tmp_obj, 0, sizeof(tv_tmp_obj));
+	memset(&tv_tmp_key, 0, sizeof(tv_tmp_key));
 	DUK_TVAL_SET_OBJECT(&tv_tmp_obj, thr->builtins[DUK_BIDX_GLOBAL]);
 	DUK_TVAL_SET_STRING(&tv_tmp_key, name);
 	(void) duk_hobject_putprop(thr, &tv_tmp_obj, &tv_tmp_key, val, 0);  /* 0 = no throw */
@@ -81560,6 +81591,7 @@ duk_bool_t duk_js_declvar_activation(duk_hthread *thr,
 	 *  side effects cannot invalidate the pointer.
 	 */
 
+	memset(&tv_val_copy, 0, sizeof(tv_val_copy));
 	DUK_TVAL_SET_TVAL(&tv_val_copy, val);
 	val = &tv_val_copy;
 
