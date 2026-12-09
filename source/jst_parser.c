@@ -753,14 +753,15 @@ static int template_process(char** buf, size_t* buflen, int top)
     1) process include statements into intermediary jst
     2) process intermediary jst into final js code
   */
-  char* prefix;
-  size_t prefix_len;
-  char* suffix;
-  size_t suffix_len;
+  char* prefix = NULL;
+  size_t prefix_len = 0;
+  char* suffix = NULL;
+  size_t suffix_len = 0;
   char filepath[MAX_PATH_LEN];
   growing_buffer tbuf1;
   growing_buffer tbuf2;
   char TEMPL_PATH[MAX_PATH_LEN] = "/usr/video_analytics/";
+  int result = 0;
   buffer_init(&tbuf1);
   buffer_init(&tbuf2);
 
@@ -783,6 +784,7 @@ static int template_process(char** buf, size_t* buflen, int top)
     {
       log_debug_message("failed to open %s\n", filepath);
       buffer_free(&tbuf1);
+      buffer_free(&tbuf2);
       free(*buf);
       *buf = 0;
       *buflen = 0;
@@ -794,6 +796,7 @@ static int template_process(char** buf, size_t* buflen, int top)
     {
       log_debug_message("failed to open %s\n", filepath);
       buffer_free(&tbuf1);
+      buffer_free(&tbuf2);
       free(prefix);
       free(*buf);
       *buf = 0;
@@ -821,7 +824,16 @@ static int template_process(char** buf, size_t* buflen, int top)
   buffer_free(&tbuf1);
 
   /*we pass tbuf2 data back so don't call buffer_free on it*/
-  return *buflen;
+  result = *buflen;
+
+  if(!result)
+  {
+    free(*buf);
+    *buf = NULL;
+    *buflen = 0;
+  }
+
+  return result;
 }
 
 int load_template_file(const char *filename, char** bufout, size_t* lenout, int top)
@@ -951,8 +963,13 @@ int load_template_file(const char *filename, char** bufout, size_t* lenout, int 
   }
   rc = strlen(filename);
   if(rc > 4 && !strcmp(filename + rc - 4, ".jst"))
+  {
     if(!template_process(&buf, &buflen, top))
+    {
+      free(buf);
       return 0;
+    }
+  }
 
   *bufout = buf;
   *lenout = buflen;
